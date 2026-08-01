@@ -1,0 +1,12 @@
+name = "yt-telegram-bot"
+main = "src/index.ts"
+compatibility_date = "2026-01-01"
+
+[vars]
+GITHUB_OWNER = "Ahmd3301"
+GITHUB_REPO = "yt-telegram-bot"
+WORKFLOW_FILE = "download.yml"
+GITHUB_REF = "main"
+
+[observability]
+enabled = true

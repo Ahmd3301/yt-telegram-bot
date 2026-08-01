@@ -9,6 +9,7 @@ import {
   clearUserLock,
   createAsset,
   getAsset,
+  getAssetStatuses,
   getLanguage,
   getUserAssetKey,
   getUserLock,
@@ -63,15 +64,25 @@ async function handleVideoMessage(
     await sendMessage(env.TELEGRAM_BOT_TOKEN, chatId, t(lang, "video_not_found"));
     return;
   }
-  if (info.thumbnail) {
-    await sendPhoto(env.TELEGRAM_BOT_TOKEN, chatId, info.thumbnail, info.title);
-  }
   const cached: Record<string, boolean> = {};
+  const statuses = await getAssetStatuses(
+    redis,
+    QUALITIES.map((quality) => assetKey(videoId, quality)),
+  );
   for (const quality of QUALITIES) {
-    const asset = await getAsset(redis, assetKey(videoId, quality));
-    cached[quality] = asset?.status === "CACHED";
+    cached[quality] = statuses[assetKey(videoId, quality)] === "CACHED";
   }
   const textInfo = buildInfoText(info, lang);
+  if (info.thumbnail) {
+    await sendPhoto(
+      env.TELEGRAM_BOT_TOKEN,
+      chatId,
+      info.thumbnail,
+      textInfo,
+      qualityKeyboard(videoId, cached),
+    );
+    return;
+  }
   await sendMessage(
     env.TELEGRAM_BOT_TOKEN,
     chatId,
@@ -108,6 +119,9 @@ async function handleQualityPress(
 
   const acquired = await acquireLock(redis, lockKey(videoId, quality));
   if (acquired) {
+    const statusMessageId =
+      (await sendMessage(env.TELEGRAM_BOT_TOKEN, chatId, t(lang, "work_in_progress"))) ??
+      messageId;
     await createAsset(redis, asset);
     await setUserLock(redis, chatId, asset);
     await redis.incr("stats:downloads_total");
@@ -116,7 +130,7 @@ async function handleQualityPress(
       video_id: videoId,
       quality,
       chat_id: String(chatId),
-      message_id: String(messageId),
+      message_id: String(statusMessageId),
       asset_key: asset,
     });
     if (!ok) {
@@ -128,12 +142,13 @@ async function handleQualityPress(
     return;
   }
 
+  const statusMessageId =
+    (await sendMessage(env.TELEGRAM_BOT_TOKEN, chatId, t(lang, "waiting"))) ?? messageId;
   await pushToWaitingList(redis, waitingKey(videoId, quality), {
     chat_id: chatId,
-    message_id: messageId,
+    message_id: statusMessageId,
   });
   await setUserLock(redis, chatId, asset);
-  await sendMessage(env.TELEGRAM_BOT_TOKEN, chatId, t(lang, "waiting"));
 }
 
 async function setAssetFailed(
@@ -249,7 +264,7 @@ async function handleUpdate(update: any, env: Env): Promise<void> {
 }
 
 export default {
-  async fetch(request: Request, env: Env): Promise<Response> {
+  async fetch(request: Request, env: Env, ctx: ExecutionContext): Promise<Response> {
     const url = new URL(request.url);
 
     if (request.method === "GET" && url.pathname === "/health") {
@@ -268,7 +283,7 @@ export default {
     }
 
     const update = await request.json();
-    await handleUpdate(update, env);
+    ctx.waitUntil(handleUpdate(update, env));
     return new Response("OK", { status: 200 });
   },
 };

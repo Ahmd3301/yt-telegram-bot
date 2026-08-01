@@ -100,11 +100,11 @@ def edit(chat_id: int, message_id: int, text: str) -> None:
         pass
 
 
-def send_text(chat_id: int, text: str) -> None:
+def delete_message(chat_id: int, message_id: int) -> None:
     try:
         requests.post(
-            f"{API_BASE}/sendMessage",
-            json={"chat_id": chat_id, "text": text},
+            f"{API_BASE}/deleteMessage",
+            json={"chat_id": chat_id, "message_id": message_id},
             timeout=30,
         )
     except Exception:
@@ -138,7 +138,7 @@ def fail(reason: str) -> None:
     edit(CHAT_ID, MESSAGE_ID, text)
     entries, wkey = current_waiting()
     for entry in entries:
-        send_text(entry["chat_id"], text)
+        edit(entry["chat_id"], entry["message_id"], text)
     redis.delete(f"lock:{PLATFORM}:{VIDEO_ID}:{QUALITY}")
     redis.delete(wkey)
     redis.delete(f"user:{CHAT_ID}")
@@ -174,6 +174,7 @@ def download_stream(fmt: str, tag: str) -> str:
         "quiet": True,
         "no_warnings": True,
         "progress_hooks": [progress_hook],
+        "extractor_args": {"youtube": {"player_client": ["android", "tv"]}},
     }
     with yt_dlp.YoutubeDL(opts) as ydl:
         info = ydl.extract_info(URL, download=True)
@@ -241,14 +242,6 @@ def send_cached(chat_id: int, file_id: str) -> None:
         pass
 
 
-def deliver(file_id: str) -> list:
-    entries, wkey = current_waiting()
-    for entry in entries:
-        send_cached(entry["chat_id"], file_id)
-    redis.delete(wkey)
-    return entries
-
-
 def success_cleanup(entries: list) -> None:
     redis.delete(f"lock:{PLATFORM}:{VIDEO_ID}:{QUALITY}")
     redis.delete(f"user:{CHAT_ID}")
@@ -302,10 +295,14 @@ def run() -> None:
             "size": str(size),
         })
         set_status("CACHED")
-        edit(CHAT_ID, MESSAGE_ID, msg_for("DONE", CHAT_ID))
 
-        delivered = deliver(file_id)
-        success_cleanup(delivered)
+        entries, wkey = current_waiting()
+        delete_message(CHAT_ID, MESSAGE_ID)
+        for entry in entries:
+            send_cached(entry["chat_id"], file_id)
+            delete_message(entry["chat_id"], entry["message_id"])
+        redis.delete(wkey)
+        success_cleanup(entries)
     except SystemExit:
         raise
     except Exception as exc:

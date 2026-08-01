@@ -14,6 +14,8 @@ export const messages: Record<
     tracks_label: "I can download this tracks:",
     waiting:
       "⏳ This video is already being prepared for you. You'll receive it automatically once it's ready.",
+    work_in_progress:
+      "⏳ Work in progress... The video will be sent here automatically once ready.",
     processing:
       "⚠️ You already have a request in progress. Wait for it to finish first.",
     invalid_link: "⚠️ Please send a valid YouTube link.",
@@ -31,6 +33,8 @@ export const messages: Record<
     language_saved: "✅ تم حفظ اللغة.",
     tracks_label: "يمكنني تحميل هذه الجودات:",
     waiting: "⏳ هذا الفيديو قيد التجهيز بالفعل. سيصلك تلقائياً عند جاهزيتها.",
+    work_in_progress:
+      "⏳ جارٍ المعالجة... سيُرسل الفيديو هنا تلقائياً عند الانتهاء.",
     processing: "⚠️ لديك طلب قيد التنفيذ بالفعل. انتظر حتى يكتمل أولاً.",
     invalid_link: "⚠️ أرسل رابط يوتيوب صحيح.",
     video_not_found: "⚠️ الفيديو غير موجود. تأكد من الرابط وحاول مجدداً.",
@@ -47,6 +51,8 @@ export const messages: Record<
     tracks_label: "Я могу скачать такие дорожки:",
     waiting:
       "⏳ Это видео уже готовится. Ты получишь его автоматически, когда оно будет готово.",
+    work_in_progress:
+      "⏳ Идёт работа... Видео придёт сюда автоматически, когда будет готово.",
     processing:
       "⚠️ У тебя уже есть активный запрос. Дождись его завершения.",
     invalid_link: "⚠️ Отправь корректную ссылку на YouTube.",

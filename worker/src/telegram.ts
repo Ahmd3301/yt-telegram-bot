@@ -17,10 +17,11 @@ export async function sendMessage(
   chatId: number | string,
   text: string,
   replyMarkup?: object,
-): Promise<void> {
+): Promise<number | undefined> {
   const params: Record<string, unknown> = { chat_id: chatId, text };
   if (replyMarkup) params.reply_markup = replyMarkup;
-  await telegramCall(token, "sendMessage", params);
+  const res = await telegramCall(token, "sendMessage", params);
+  return res?.ok ? res.result?.message_id : undefined;
 }
 
 export async function sendPhoto(
@@ -28,9 +29,11 @@ export async function sendPhoto(
   chatId: number | string,
   photoUrl: string,
   caption?: string,
+  replyMarkup?: object,
 ): Promise<void> {
   const params: Record<string, unknown> = { chat_id: chatId, photo: photoUrl };
   if (caption) params.caption = caption;
+  if (replyMarkup) params.reply_markup = replyMarkup;
   await telegramCall(token, "sendPhoto", params);
 }
 
@@ -77,7 +80,7 @@ export function qualityKeyboard(
 ): QualityKeyboard {
   const button = (quality: string) => ({
     text: `${cached[quality] ? "📛 " : ""}${qualityLabel(quality)}`,
-    callback_data: JSON.stringify({ v: videoId, q: quality }),
+    callback_data: `q:${JSON.stringify({ v: videoId, q: quality })}`,
   });
   return {
     inline_keyboard: [

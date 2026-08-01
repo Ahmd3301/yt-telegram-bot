@@ -41,6 +41,27 @@ export async function getAsset(redis: Redis, key: string): Promise<Asset | null>
   return asset as unknown as Asset;
 }
 
+export async function getAssetStatuses(
+  redis: Redis,
+  keys: string[],
+): Promise<Record<string, string>> {
+  if (keys.length === 0) return {};
+  const pipeline = redis.pipeline();
+  for (const key of keys) {
+    pipeline.hgetall(key);
+  }
+  const results = await pipeline.exec();
+  const statuses: Record<string, string> = {};
+  results.forEach((result, index) => {
+    if (!result) return;
+    const raw = result as Record<string, unknown>;
+    if (raw.status !== undefined && raw.status !== null) {
+      statuses[keys[index]] = String(raw.status);
+    }
+  });
+  return statuses;
+}
+
 export async function createAsset(
   redis: Redis,
   key: string,

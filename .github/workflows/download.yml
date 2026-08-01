@@ -54,6 +54,18 @@ jobs:
           python -m pip install --upgrade pip
           pip install yt-dlp upstash-redis requests
 
+      - name: Prepare YouTube cookies file
+        shell: bash
+        env:
+          YOUTUBE_COOKIES: ${{ secrets.YOUTUBE_COOKIES }}
+        run: |
+          if [ -n "$YOUTUBE_COOKIES" ]; then
+            printf '%s\n' "$YOUTUBE_COOKIES" > "$GITHUB_WORKSPACE/www.youtube.com_cookies.txt"
+          elif [ ! -f "$GITHUB_WORKSPACE/www.youtube.com_cookies.txt" ]; then
+            echo "Missing YouTube cookies file. Add the YOUTUBE_COOKIES secret or provide www.youtube.com_cookies.txt in the repository root." >&2
+            exit 1
+          fi
+
       - name: Run download & upload job
         env:
           VIDEO_ID: ${{ inputs.video_id }}
@@ -64,5 +76,6 @@ jobs:
           TELEGRAM_BOT_TOKEN: ${{ secrets.TELEGRAM_BOT_TOKEN }}
           UPSTASH_REDIS_REST_URL: ${{ secrets.UPSTASH_REDIS_REST_URL }}
           UPSTASH_REDIS_REST_TOKEN: ${{ secrets.UPSTASH_REDIS_REST_TOKEN }}
+          YTDLP_COOKIES_FILE: ${{ github.workspace }}/www.youtube.com_cookies.txt
         run: |
           python .github/workflows/scripts/download_upload.py

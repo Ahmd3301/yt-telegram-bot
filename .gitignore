@@ -9,3 +9,5 @@ work/
 .wrangler/
 __pycache__/
 *.pyc
+www.youtube.com_cookies.txt
+youtube_cookies.txt

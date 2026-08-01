@@ -11,6 +11,8 @@ import yt_dlp
 from upstash_redis import Redis
 
 PLATFORM = "youtube"
+SCRIPT_DIR = os.path.dirname(os.path.abspath(__file__))
+REPO_ROOT = os.path.abspath(os.path.join(SCRIPT_DIR, "..", "..", ".."))
 VIDEO_ID = os.environ["VIDEO_ID"]
 QUALITY = os.environ["QUALITY"]
 CHAT_ID = int(os.environ["CHAT_ID"])
@@ -67,6 +69,26 @@ STATUS_MESSAGES = {
         "ru": "⚠️ Размер файла превышает лимит. Попробуй качество ниже.",
     },
 }
+
+
+def resolve_cookie_file() -> str:
+    candidates = [
+        os.environ.get("YTDLP_COOKIES_FILE", "").strip(),
+        os.path.join(REPO_ROOT, "www.youtube.com_cookies.txt"),
+        os.path.join(REPO_ROOT, "youtube_cookies.txt"),
+    ]
+    for candidate in candidates:
+        if not candidate:
+            continue
+        if os.path.isfile(candidate) and os.path.getsize(candidate) > 0:
+            return candidate
+    raise FileNotFoundError(
+        "YouTube cookies file not found. Set YTDLP_COOKIES_FILE or provide "
+        "www.youtube.com_cookies.txt in the repository root."
+    )
+
+
+COOKIE_FILE = resolve_cookie_file()
 
 
 def now_iso() -> str:
@@ -173,6 +195,7 @@ def download_stream(fmt: str, tag: str) -> str:
         "noplaylist": True,
         "quiet": True,
         "no_warnings": True,
+        "cookiefile": COOKIE_FILE,
         "progress_hooks": [progress_hook],
         "extractor_args": {"youtube": {"player_client": ["android", "tv"]}},
     }

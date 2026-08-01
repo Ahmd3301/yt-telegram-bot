@@ -188,32 +188,55 @@ def progress_hook(data) -> None:
                 edit(CHAT_ID, MESSAGE_ID, f"{msg_for('DOWNLOADING', CHAT_ID)} {pct}%")
 
 
+CLIENT_SETS = [
+    ["default", "web_safari"],
+    ["android"],
+    ["tv"],
+    ["web_embedded"],
+    ["ios"],
+]
+
+
+def _bot_blocked(exc: Exception) -> bool:
+    message = str(exc)
+    return any(
+        token in message
+        for token in (
+            "Sign in to confirm",
+            "not a bot",
+            "Requested format is not available",
+            "Player API returned error code",
+            "nsig",
+            "SABR-only",
+        )
+    )
+
+
 def download_stream(fmt: str, tag: str) -> str:
-    opts = {
-        "format": fmt,
-        "outtmpl": os.path.join(WORKDIR, f"{tag}.%(ext)s"),
-        "noplaylist": True,
-        "quiet": True,
-        "no_warnings": True,
-        "cookiefile": COOKIE_FILE,
-        "js_runtimes": {"node": {}},
-        "remote_components": ["ejs:github"],
-        "progress_hooks": [progress_hook],
-        "extractor_args": {"youtube": {"player_client": ["default", "web_safari", "tv"]}},
-    }
-    try:
-        with yt_dlp.YoutubeDL(opts) as ydl:
-            info = ydl.extract_info(URL, download=True)
-            return info["requested_downloads"][0]["filepath"]
-    except Exception as exc:
-        message = str(exc)
-        if "Requested format is not available" in message:
-            raise RuntimeError(
-                "YouTube did not expose downloadable video formats for this video. "
-                "This is usually caused by a failed YouTube JS challenge (EJS/nsig), "
-                "not by the selected quality itself."
-            ) from exc
-        raise
+    last_error: Exception | None = None
+    for clients in CLIENT_SETS:
+        opts = {
+            "format": fmt,
+            "outtmpl": os.path.join(WORKDIR, f"{tag}.%(ext)s"),
+            "noplaylist": True,
+            "quiet": True,
+            "no_warnings": True,
+            "cookiefile": COOKIE_FILE,
+            "js_runtimes": {"node": {}},
+            "remote_components": ["ejs:github"],
+            "progress_hooks": [progress_hook],
+            "extractor_args": {"youtube": {"player_client": clients}},
+        }
+        try:
+            with yt_dlp.YoutubeDL(opts) as ydl:
+                info = ydl.extract_info(URL, download=True)
+                return info["requested_downloads"][0]["filepath"]
+        except Exception as exc:
+            last_error = exc
+            if not _bot_blocked(exc):
+                raise
+    assert last_error is not None
+    raise last_error
 
 
 def merge(video_file: str, audio_file: str, output: str) -> None:

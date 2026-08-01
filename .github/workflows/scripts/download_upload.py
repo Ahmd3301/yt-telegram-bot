@@ -199,7 +199,7 @@ def download_stream(fmt: str, tag: str) -> str:
         "js_runtimes": {"node": {}},
         "remote_components": ["ejs:github"],
         "progress_hooks": [progress_hook],
-        "extractor_args": {"youtube": {"player_client": ["android", "tv"]}},
+        "extractor_args": {"youtube": {"player_client": ["default", "web_safari", "tv"]}},
     }
     try:
         with yt_dlp.YoutubeDL(opts) as ydl:

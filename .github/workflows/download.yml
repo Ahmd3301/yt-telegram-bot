@@ -57,12 +57,12 @@ jobs:
       - name: Prepare YouTube cookies file
         shell: bash
         env:
-          YOUTUBE_COOKIES: ${{ secrets.YOUTUBE_COOKIES }}
+          YOUTUBE_COOKIES_B64: ${{ secrets.YOUTUBE_COOKIES_B64 }}
         run: |
-          if [ -n "$YOUTUBE_COOKIES" ]; then
-            printf '%s\n' "$YOUTUBE_COOKIES" > "$GITHUB_WORKSPACE/www.youtube.com_cookies.txt"
+          if [ -n "$YOUTUBE_COOKIES_B64" ]; then
+            echo "$YOUTUBE_COOKIES_B64" | base64 -d > "$GITHUB_WORKSPACE/www.youtube.com_cookies.txt"
           elif [ ! -f "$GITHUB_WORKSPACE/www.youtube.com_cookies.txt" ]; then
-            echo "Missing YouTube cookies file. Add the YOUTUBE_COOKIES secret or provide www.youtube.com_cookies.txt in the repository root." >&2
+            echo "Missing YouTube cookies. Add the YOUTUBE_COOKIES_B64 secret." >&2
             exit 1
           fi
 

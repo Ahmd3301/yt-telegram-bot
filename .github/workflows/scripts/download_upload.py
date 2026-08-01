@@ -196,12 +196,24 @@ def download_stream(fmt: str, tag: str) -> str:
         "quiet": True,
         "no_warnings": True,
         "cookiefile": COOKIE_FILE,
+        "js_runtimes": {"node": {}},
+        "remote_components": ["ejs:github"],
         "progress_hooks": [progress_hook],
         "extractor_args": {"youtube": {"player_client": ["android", "tv"]}},
     }
-    with yt_dlp.YoutubeDL(opts) as ydl:
-        info = ydl.extract_info(URL, download=True)
-        return info["requested_downloads"][0]["filepath"]
+    try:
+        with yt_dlp.YoutubeDL(opts) as ydl:
+            info = ydl.extract_info(URL, download=True)
+            return info["requested_downloads"][0]["filepath"]
+    except Exception as exc:
+        message = str(exc)
+        if "Requested format is not available" in message:
+            raise RuntimeError(
+                "YouTube did not expose downloadable video formats for this video. "
+                "This is usually caused by a failed YouTube JS challenge (EJS/nsig), "
+                "not by the selected quality itself."
+            ) from exc
+        raise
 
 
 def merge(video_file: str, audio_file: str, output: str) -> None:

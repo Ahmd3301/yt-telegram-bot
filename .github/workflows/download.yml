@@ -52,7 +52,7 @@ jobs:
       - name: Install Python dependencies
         run: |
           python -m pip install --upgrade pip
-          pip install yt-dlp upstash-redis requests
+          pip install "yt-dlp[default]" upstash-redis requests
 
       - name: Prepare YouTube cookies file
         shell: bash
